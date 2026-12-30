@@ -1,7 +1,29 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Swal from "sweetalert2";
-import { Reorder } from "framer-motion";
+import { Reorder, useDragControls } from "framer-motion";
+
+// Une note de la liste : seule la poignée (≡) la déplace, pour pouvoir faire défiler la page au doigt
+function Note({ note, onDelete }) {
+    const dragControls = useDragControls();
+
+    return (
+        <Reorder.Item
+            value={note}
+            id={note.id}
+            dragListener={false}
+            dragControls={dragControls}
+            className="flex flex-wrap justify-between items-center gap-2 p-2 bg-slate-100 rounded-xl"
+        >
+            <p className="min-w-0 break-words">{note.title}</p>
+            <div className="flex gap-2 ml-auto">
+                <Link className="bg-slate-300 text-slate-700 px-4 py-2 rounded-lg" to={`edit/${note.id}`}>Modifier</Link>
+                <button className="bg-slate-300 text-slate-700 px-4 py-2 rounded-lg" onClick={() => onDelete(note)}>Supprimer</button>
+                <span className="px-3 py-2 cursor-grab touch-none select-none" title="Déplacer la note" onPointerDown={(e) => dragControls.start(e)}>≡</span>
+            </div>
+        </Reorder.Item>
+    );
+}
 
 export default function Index() {
 
@@ -19,22 +41,17 @@ export default function Index() {
 
     const handleAddNote = () => {
         Swal.fire({
-            title: 'Quelle est votre note ?',
-            html: '<input name="title" id="title" class="swal2-input" placeholder="Titre de votre note ?">',
+            title: 'Quelle est votre note\u00a0?',
+            input: 'text',
+            inputPlaceholder: 'Titre de votre note ?',
             showCancelButton: true,
             cancelButtonText: 'Annuler',
             confirmButtonText: 'Créer',
-            preConfirm: () => {
-                const title = (document.getElementById('title').value);
-                if (!title) {
-                    Swal.showValidationMessage('Le titre est requis');
-                }
-                return { title };
-            }
+            inputValidator: (title) => !title && 'Le titre est requis'
         }).then((result) => {
             if (result.isConfirmed) {
                 const newId = notes.length > 0 ? Math.max(...notes.map(note => note.id)) + 1 : 1;
-                const newNotes = [...notes, { 'id': newId, 'title': result.value.title, 'content': '' }];
+                const newNotes = [...notes, { 'id': newId, 'title': result.value, 'content': '' }];
                 updateNotes(newNotes);
             }
         });
@@ -47,8 +64,8 @@ export default function Index() {
 
     const confirmDeleteNote = (note) => {
         Swal.fire({
-            title: 'Veuillez confirmer?',
-            text: `Etes vous sûr de vouloir supprimer la note ${note.title} ?`,
+            title: 'Veuillez confirmer',
+            text: `Êtes-vous sûr de vouloir supprimer la note ${note.title}\u00a0?`,
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'Oui, supprimer !',
@@ -65,27 +82,15 @@ export default function Index() {
     };
 
     return (
-        <div className="bg-slate-100 h-screen w-screen flex flex-col items-center p-2">
-            <div className="bg-slate-200 py-8 px-4 rounded-lg shadow-lg lg:min-w-[500px] md:min-w-screen flex flex-col gap-8">
-                <div className="flex flex-row justify-between items-center">
+        <div className="bg-slate-100 min-h-screen flex flex-col items-center p-2">
+            <div className="bg-slate-200 py-8 px-4 rounded-lg shadow-lg lg:min-w-[500px] md:min-w-screen max-w-full flex flex-col gap-8">
+                <div className="flex flex-row justify-between items-center gap-2">
                     <h1 className="text-3xl font-bold text-slate-700">Vos notes</h1>
                     <button className="bg-slate-300 text-slate-700 px-4 py-2 rounded-lg" onClick={handleAddNote}>Ajouter une note</button>
                 </div>
                 <Reorder.Group axis="y" values={notes} onReorder={handleReorder} className="space-y-4">
                     {notes.map((note) => (
-                        <Reorder.Item
-                            key={note.id}
-                            value={note}
-                            id={note.id}
-                            drag="y"
-                            className="flex justify-between items-center p-2 bg-slate-100 rounded-xl"
-                        >
-                            <p>{note.title}</p>
-                            <div className="flex gap-2">
-                                <Link className="bg-slate-300 text-slate-700 px-4 py-2 rounded-lg" to={`edit/${note.id}`}>Modifier</Link>
-                                <button className="bg-slate-300 text-slate-700 px-4 py-2 rounded-lg" onClick={() => confirmDeleteNote(note)}>Supprimer</button>
-                            </div>
-                        </Reorder.Item>
+                        <Note key={note.id} note={note} onDelete={confirmDeleteNote} />
                     ))}
                 </Reorder.Group>
             </div>
